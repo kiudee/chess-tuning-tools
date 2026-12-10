@@ -9,6 +9,7 @@ from tune.local import (
     check_log_for_errors,
     initialize_data,
     initialize_optimizer,
+    _cutechess_debug_args,
     is_debug_log,
     parse_experiment_result,
     reduce_ranges,
@@ -371,3 +372,17 @@ def test_check_log_for_errors(caplog):
         "UCI option UnknownOption was unknown to the engine. Check if the spelling "
         "is correct." in caplog.text
     )
+
+
+@pytest.mark.parametrize(
+    "version_output,expected",
+    [
+        ("cutechess-cli 1.2.0\nUsing Qt version 5.15.2\n", ["-debug"]),
+        ("cutechess-cli 1.3.1\nUsing Qt version 5.15.2\n", ["-debug"]),
+        ("cutechess-cli 1.4.0\nUsing Qt version 6.8.2\n", ["-debug", "all"]),
+        ("cutechess-cli 1.5.1\nUsing Qt version 6.12.1\n", ["-debug", "all"]),
+        ("", ["-debug", "all"]),
+    ],
+)
+def test_cutechess_debug_args(version_output, expected):
+    assert _cutechess_debug_args(version_output) == expected

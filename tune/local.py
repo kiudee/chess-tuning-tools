@@ -923,7 +923,7 @@ def run_match(
     string_array.extend(("-games", "2"))
     string_array.append("-repeat")
     string_array.append("-recover")
-    string_array.append("-debug")
+    string_array.extend(_cutechess_debug_args())
     string_array.extend(("-pgnout", "out.pgn"))
 
     with subprocess.Popen(
@@ -937,6 +937,42 @@ def run_match(
                 yield line
         else:
             raise ValueError("No stdout found.")
+
+
+def _cutechess_debug_args(version_output: Optional[str] = None) -> List[str]:
+    """Return the arguments which switch on the debug output of cutechess-cli.
+
+    Up to version 1.3 ``-debug`` is a plain flag. Since version 1.4 it takes a value
+    and a bare ``-debug`` followed by another option is rejected ("Empty value for
+    option "-debug""), so that no game is played.
+
+    Parameters
+    ----------
+    version_output : str, optional
+        Output of ``cutechess-cli --version``. If None, cutechess-cli is asked.
+
+    Returns
+    -------
+    list of str
+        Arguments to append to the cutechess-cli call.
+    """
+    if version_output is None:
+        try:
+            version_output = subprocess.run(
+                ["cutechess-cli", "--version"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            version_output = ""
+    match = re.search(r"cutechess-cli (\d+)\.(\d+)", version_output)
+    if match is not None and (int(match.group(1)), int(match.group(2))) < (
+        1,
+        4,
+    ):
+        return ["-debug"]
+    return ["-debug", "all"]
 
 
 def is_debug_log(
